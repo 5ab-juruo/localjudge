@@ -1,0 +1,51 @@
+{% extends 'layout.html' %}
+{% from 'layout.html' import subtable %}
+{% block title %}{{ c.title }} - LocalJudge{% endblock %}
+{% block main %}
+<h1>{{ c.title }} <small>{{ c.duration|clock }}</small></h1>
+
+{% if running %}
+<p>{{ run.start|ts }} 开始 · 剩余 <b data-end="{{ run.end }}"></b></p>
+{% elif run %}
+<p>{{ run.start|ts }} 至 {{ run.end|ts }} · 已结束</p>
+{% endif %}
+
+<table>
+	<tr><th>#</th><th>题目</th>{% if run %}<th>得分</th><th>提交次数</th>{% endif %}</tr>
+	{% for p, score, count in table %}
+	<tr><td>{{ 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[loop.index0] if loop.index0 < 26 else loop.index }}</td><td><a href="/p/{{ p.id|urlencode }}">{{ p.title }}</a></td>
+		{% if run %}<td>{{ '—' if score is none else score|num }}</td><td>{{ count }}</td>{% endif %}</tr>
+	{% endfor %}
+	{% if run %}
+	<tr class="group"><td></td><td>总分</td><td>{{ table|map(attribute=1)|select('number')|sum|num }}</td><td></td></tr>
+	{% endif %}
+</table>
+
+<form method="post">
+{% if running %}
+	<p><button name="action" value="end" onclick="return confirm('确定结束比赛？')">结束比赛</button></p>
+{% elif not run %}
+	{% if active %}
+	<p class="dim">另一场比赛正在进行中。</p>
+	{% else %}
+	<p><button name="action" value="start">开始虚拟参赛</button></p>
+	{% endif %}
+	{% if not active %}
+	<p><button name="action" value="delete" onclick="return confirm('确定删除比赛及其参赛记录？')">删除比赛</button></p>
+	{% endif %}
+{% endif %}
+</form>
+
+{% if run %}
+<h2>提交记录</h2>
+{{ subtable(subs) }}
+{% elif history %}
+<h2>参赛记录</h2>
+<table>
+	<tr><th>开始时间</th><th>总分</th></tr>
+	{% for r, total in history %}
+	<tr><td><a href="?run={{ r.id }}">{{ r.start|ts }}</a></td><td>{{ total|num }}</td></tr>
+	{% endfor %}
+</table>
+{% endif %}
+{% endblock %}

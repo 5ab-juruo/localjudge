@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{% if refresh %}<meta http-equiv="refresh" content="1">{% endif %}
+<title>{% block title %}LocalJudge{% endblock %}</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="/static/style.css">
+<header>
+	<a class="brand" href="/">LocalJudge</a>
+	<a href="/s">提交记录</a>
+	{% if active %}<a class="clock" href="/c/{{ active.contest.key|urlencode }}">{{ active.contest.title }} · 剩余 <span data-end="{{ active.end }}"></span></a>{% endif %}
+</header>
+<main>
+{% if crumbs %}
+<p class="crumbs"><a href="/">首页</a>
+	{%- for title, url in crumbs %} › {% if url and not loop.last %}<a href="{{ url }}">{{ title }}</a>{% else %}{{ title }}{% endif %}{% endfor %}</p>
+{% endif %}
+{% block main %}{% endblock %}
+</main>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="/static/app.js"></script>
+</html>
+
+{% macro verdict(s) -%}
+	{% if s.pending %}<span class="v">{{ s.status }}…</span>
+	{%- else %}<span class="v {{ s.status }}">{{ s.status }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro score(s) -%}
+	{% if s.pending %}—{% else %}{{ s.score|num }}
+		{%- if s.meets is not none and not (s.meets and 0 < s.score < 100) %} <span class="v {{ 'AC' if s.meets else 'WA' }}" title="期望得分 {{ s.expected }}">{{ '✓' if s.meets else '✗' }}</span>{% endif %}
+	{%- endif %}
+{%- endmacro %}
+
+{% macro subtable(subs) %}
+<table>
+	<tr><th>#</th><th>题目</th><th>程序</th><th>结果</th><th>得分</th><th>时间</th></tr>
+	{% for s in subs %}
+	<tr>
+		<td><a href="/s/{{ s.id }}">{{ s.id }}</a></td>
+		<td><a href="/p/{{ s.problem|urlencode }}">{{ s.title }}</a></td>
+		<td>{{ s.label or langs[s.lang] }}</td>
+		<td>{{ verdict(s) }}</td>
+		<td>{{ score(s) }}</td>
+		<td>{{ s.time|ts }}</td>
+	</tr>
+	{% else %}
+	<tr><td colspan="6" class="dim">暂无提交</td></tr>
+	{% endfor %}
+</table>
+{% endmacro %}

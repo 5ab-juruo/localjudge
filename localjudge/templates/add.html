@@ -1,0 +1,25 @@
+{% extends 'layout.html' %}
+{% block title %}添加题目 - LocalJudge{% endblock %}
+{% block main %}
+<h1>添加题目</h1>
+<form><p><input name="dir" value="{{ dir }}" size="60" spellcheck="false"> <button>打开</button></p></form>
+{% if dirs is none %}
+<p class="dim">无法打开该目录。</p>
+{% else %}
+<form method="post">
+	<table>
+		<tr><th></th><th>目录</th><th>类型</th></tr>
+		{% if dir.parent != dir %}
+		<tr><td></td><td><a href="?dir={{ dir.parent|urlencode }}">..</a></td><td></td></tr>
+		{% endif %}
+		{% for d, kind in dirs %}
+		<tr><td><input type="checkbox" name="path" value="{{ d }}"></td><td><a href="?dir={{ d|urlencode }}">{{ d.name }}</a></td><td class="dim">{{ kinds[kind] }}</td></tr>
+		{% else %}
+		<tr><td colspan="3" class="dim">没有子目录</td></tr>
+		{% endfor %}
+	</table>
+	<p><button>添加所选目录</button> <button name="path" value="{{ dir }}">添加当前目录{% if kind %}（{{ kinds[kind] }}）{% endif %}</button></p>
+</form>
+<p class="dim">目录中（含各级子目录）所有的题目（conf.yaml 含 <code>folder: problem</code>）都会被添加，比赛目录（<code>folder: contest</code>）会同时添加为比赛。</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends 'layout.html' %}
+{% from 'layout.html' import verdict, score %}
+{% block title %}提交 #{{ sub.id }} - LocalJudge{% endblock %}
+{% block main %}
+<h1>提交 #{{ sub.id }}</h1>
+<table>
+	<tr><th>题目</th><th>程序</th><th>结果</th><th>得分</th><th>时间</th></tr>
+	<tr>
+		<td><a href="/p/{{ sub.problem|urlencode }}">{{ sub.title }}</a></td>
+		<td>{{ sub.label or '' }} {{ langs[sub.lang] }}</td>
+		<td>{{ verdict(sub) }}</td>
+		<td>{{ score(sub) }}{% if sub.expected is not none %} <span class="dim">期望 {{ sub.expected }}</span>{% endif %}</td>
+		<td>{{ sub.time|ts }}</td>
+	</tr>
+</table>
+
+{% if d.log %}
+<h2>{{ '编译信息' if d.tests or sub.status == 'CE' else '错误信息' }}</h2>
+<pre class="log">{{ d.log }}</pre>
+{% endif %}
+{% if d.tests %}
+<h2>测试点</h2>
+<table>
+	<tr><th>测试点</th><th>结果</th><th>时间</th><th>内存</th><th>信息</th></tr>
+	{% for st in d.subtasks %}
+	{% if not d.flat %}
+	<tr class="group"><td colspan="5">子任务 {{ loop.index }} <span class="dim">· {{ st.got|num }} / {{ st.score|num }}</span></td></tr>
+	{% endif %}
+	{% for name in st.tests %}
+	{% set t = d.tests[name] %}
+	{% if t %}
+	<tr><td>{{ name }}</td><td><span class="v {{ t.verdict }}">{{ t.verdict }}</span></td><td>{{ (t.time * 1000)|round|int }} ms</td><td>{{ t.mem|num }} MiB</td><td class="dim">{{ t.msg }}</td></tr>
+	{% else %}
+	<tr><td>{{ name }}</td><td colspan="4" class="dim">跳过</td></tr>
+	{% endif %}
+	{% endfor %}
+	{% endfor %}
+</table>
+{% endif %}
+
+<h2>代码</h2>
+<pre>{{ sub.code }}</pre>
+{% endblock %}

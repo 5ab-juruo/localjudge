@@ -1,0 +1,37 @@
+{% extends 'layout.html' %}
+{% block main %}
+<h1>比赛</h1>
+<table>
+	<tr><th>比赛</th><th>题数</th><th>时长</th></tr>
+	{% for c in contests %}
+	<tr><td><a href="/c/{{ c.key|urlencode }}">{{ c.title }}</a></td><td>{{ c.problems|length }}</td><td>{{ c.duration|clock }}</td></tr>
+	{% else %}
+	<tr><td colspan="3" class="dim">暂无比赛</td></tr>
+	{% endfor %}
+</table>
+{% if probs %}
+<details>
+	<summary>新建比赛</summary>
+	<form method="post" action="/contests">
+		<p><input name="title" placeholder="比赛名称" required> <input name="duration" type="number" min="1" value="300" required> 分钟</p>
+		<p>{% for p in probs %}<label><input type="checkbox" name="problem" value="{{ p.id }}"> {{ p.title }} <span class="dim">#{{ p.id }} {{ p.name }}</span></label>{% endfor %}</p>
+		<p><button>创建</button></p>
+	</form>
+</details>
+{% endif %}
+
+<h1>题目</h1>
+<table>
+	<tr><th>#</th><th>题目</th><th>名称</th><th>时间限制</th><th>内存限制</th><th></th></tr>
+	{% for p in probs %}
+	<tr><td>{{ p.id }}</td><td><a href="/p/{{ p.id }}">{{ p.title }}</a></td><td class="dim" title="{{ p.path }}">{{ p.name }}</td><td>{{ p.time_limit|num }} s</td><td>{{ p.memory_limit|num }} MiB</td>
+		<td><form method="post" action="/remove/{{ p.id }}" onsubmit="return confirm('确定移除题目 #{{ p.id }}？（不会删除磁盘上的文件）')"><button class="icon" title="移除题目"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg></button></form></td></tr>
+	{% else %}
+	<tr><td colspan="6" class="dim">暂无题目</td></tr>
+	{% endfor %}
+</table>
+{% if added is not none %}
+<p class="dim">{{ '已添加 %s 道新题目。' % added if added != '0' else '所选目录中没有找到新题目。' }}</p>
+{% endif %}
+<form action="/add"><p><button>添加题目</button></p></form>
+{% endblock %}

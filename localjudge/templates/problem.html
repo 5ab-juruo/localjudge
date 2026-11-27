@@ -1,0 +1,47 @@
+{% extends 'layout.html' %}
+{% from 'layout.html' import subtable %}
+{% block title %}{{ p.title }} - LocalJudge{% endblock %}
+{% block main %}
+<h1>{{ p.title }} <small>#{{ p.id }} {{ p.name }}</small></h1>
+<p class="dim">时间限制 {{ p.time_limit|num }} s · 内存限制 {{ p.memory_limit|num }} MiB{% if p.grader %} · 函数接口{% endif %}{% if p.checker %} · Special Judge{% endif %}</p>
+{% if has_solution and not contest %}
+<nav>
+	<a href="?" {% if tab == 'statement' %}class="on"{% endif %}>题面</a>
+	<a href="?tab=solution" {% if tab == 'solution' %}class="on"{% endif %}>题解</a>
+</nav>
+{% endif %}
+<article>{{ body|safe }}</article>
+
+{% if tab == 'statement' %}
+{% if downloads %}
+<h2>下发文件</h2>
+<p class="files">{% for f in downloads %}<a href="/file/{{ p.id|urlencode }}/down/{{ f|urlencode }}">{{ f }}</a>{% endfor %}</p>
+{% endif %}
+
+<h2>提交</h2>
+<form method="post">
+	<p>
+		<select name="lang">{% for k, v in langs.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select>
+		<input type="file" id="pick">
+	</p>
+	<textarea name="code" rows="12" spellcheck="false" placeholder="粘贴代码，或选择文件" required></textarea>
+	<p><button>提交</button></p>
+</form>
+
+{% if solutions and not contest %}
+<h2>登记程序</h2>
+<form method="post">
+	<table>
+		<tr><th>程序</th><th>文件</th><th>期望得分</th><th><button name="path" value="*">全部评测</button></th></tr>
+		{% for s in solutions %}
+		<tr><td>{{ s.label }}</td><td class="dim">{{ s.path }}</td><td>{{ s.expected if s.expected is not none }}</td>
+			<td>{% if s.lang %}<button name="path" value="{{ s.path }}">评测</button>{% else %}<span class="dim">不支持的语言</span>{% endif %}</td></tr>
+		{% endfor %}
+	</table>
+</form>
+{% endif %}
+
+<h2>最近提交 <small><a href="/s?p={{ p.id|urlencode }}">全部</a></small></h2>
+{{ subtable(subs) }}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,4 @@
+pyyaml
+jinja2
+markdown-it-py
+mdit-py-plugins

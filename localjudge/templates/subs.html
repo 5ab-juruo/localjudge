@@ -1,0 +1,7 @@
+{% extends 'layout.html' %}
+{% from 'layout.html' import subtable %}
+{% block title %}提交记录 - LocalJudge{% endblock %}
+{% block main %}
+<h1>提交记录</h1>
+{{ subtable(subs) }}
+{% endblock %}
