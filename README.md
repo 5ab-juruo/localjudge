@@ -1,11 +1,18 @@
 # localjudge
 
-一个极简的本地评测工具，支持 [tuack](https://gitee.com/mulab/oi_tools) 格式的题目（见 [format.md](format.md)）。可以直接从题目目录读取内容，在浏览器里看题面、交代码和打模拟赛。
+一个极简的本地评测工具，支持 [tuack](https://gitee.com/mulab/oi_tools) 格式的题目。可以直接从题目目录读取内容，在浏览器里看题面、交代码和打模拟赛。
 
 ## 使用方法
 
+将源代码下载到本地后在仓库根目录运行：
+
 ```sh
 pip install -r requirements.txt
+```
+
+来安装依赖。安装完成后运行如下命令启动服务端：
+
+```sh
 ./lj                 # Windows: python lj
 ```
 
