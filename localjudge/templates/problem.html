@@ -3,7 +3,7 @@
 {% block title %}{{ p.title }} - LocalJudge{% endblock %}
 {% block main %}
 <h1>{{ p.title }} <small>#{{ p.id }} {{ p.name }}</small></h1>
-<p class="dim">时间限制 {{ p.time_limit|num }} s · 内存限制 {{ p.memory_limit|num }} MiB{% if p.grader %} · 函数接口{% endif %}{% if p.checker %} · Special Judge{% endif %}</p>
+<p class="dim">时间限制 {{ p.time_limit|num }} s · 内存限制 {{ p.memory_limit|num }} MiB{% if p.type == 'communication' %} · 通信题{% elif p.grader %} · 函数接口{% endif %}{% if p.checker %} · Special Judge{% endif %}</p>
 {% if has_solution and not contest %}
 <nav>
 	<a href="?" {% if tab == 'statement' %}class="on"{% endif %}>题面</a>

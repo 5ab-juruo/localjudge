@@ -38,6 +38,16 @@ pip install -r requirements.txt
 - 存在 `data/<name>_checker.cpp`（testlib）时，作为 Special Judge 使用，支持部分分。
 - 在 `users` 中登记的程序可一键评测，并与 `expected` 预期分数对比。
 
+题目类型由 `conf.yaml` 的 `type` 决定：`program`（默认，即上述传统题）或 `communication`（通信题）；其他类型不支持，评测会直接以 JE 结束。
+
+通信题按 [CMS 的 Communication](https://cms.readthedocs.io/en/latest/Task%20types.html#communication) 方式评测：
+
+- `data/manager.cpp` 为 manager，单独编译；它从标准输入读测试点的 `.in`，向标准输出写 `[0, 1]` 内的得分，向标准错误写提示信息。不需要 `.ans` 和 checker。
+- 存在 `data/stub.cpp` 时，会与 C++ 提交一起编译；此时不支持 Python。
+- 选手程序同时运行 `num processes` 份（默认 2），每份通过一对 FIFO（Windows 下为命名管道）与 manager 通信。manager 的参数依次为每个进程的两个 FIFO（选手到 manager、manager 到选手）；选手程序的参数为它的两个 FIFO（manager 到选手、选手到 manager），进程数大于 1 时再加上进程编号（从 0 开始）。
+- `user io: std_io` 时，FIFO 改为接到选手程序的标准输入输出，不再作为参数传入。
+- 时间取所有进程之和，内存取各进程的最大值。
+
 ### 比赛
 
 `conf.yaml` 中包含 `folder: contest`（或 `day`）、`subdir` 及可选的 `duration`（时长，单位为分钟）的目录，会连同其中的题目一起作为比赛添加（有改动时重新添加即可更新）；也可以在首页新建比赛。

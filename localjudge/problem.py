@@ -115,6 +115,12 @@ class Problem:
 		self.memory_limit = float(mem[1]) * (1024 if mem[2].upper().startswith('G') else 1)  # MiB
 		self.grader = self._file('data', f'{self.name}_grader.cpp') or self._file('data', 'grader.cpp')
 		self.checker = self._file('data', f'{self.name}_checker.cpp')
+		# CMS Communication: data/manager.cpp, data/stub.cpp and the task type parameters
+		self.type = str(conf.get('type') or 'program')
+		self.manager = self._file('data', 'manager.cpp')
+		self.stub = self._file('data', 'stub.cpp')
+		self.processes = max(1, int(conf.get('num processes') or 2))
+		self.std_io = conf.get('user io') == 'std_io'
 
 	def _file(self, *parts):
 		p = self.path.joinpath(*parts)
