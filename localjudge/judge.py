@@ -36,6 +36,9 @@ _checkers = {}  # source -> (mtime, binary)
 
 def gxx(args):
 	p = subprocess.run([CXX, *map(str, args)], capture_output=True, text=True, errors='replace')
+	if p.returncode and 'addend too big for relocation' in p.stderr and '-fno-expensive-optimizations' not in args:
+		# GCC on Apple Silicon: at -O2, a fixed index 8 MB or more into a global array becomes a relocation Mach-O cannot hold
+		return gxx([*args, '-fno-expensive-optimizations'])
 	return p.returncode == 0, p.stderr[:10000]
 
 
@@ -111,22 +114,36 @@ def run(cmd, cwd, stdin, stdout, time_limit):
 	return code, cpu, mem, bool(killed)
 
 
-def relay(src, dst):
-	"""Windows: copy a named pipe into another one, until either client has gone."""
+def relay(a, b):
+	"""Windows: copy two named pipes into each other, until either client has gone."""
+	done, pipes = threading.Event(), [a, b]
+
+	def stop():  # closing a pipe ends what the other thread is waiting for on it
+		done.set()
+		while pipes:
+			_winapi.CloseHandle(pipes.pop())
+
+	def pump(src, dst):
+		try:
+			while not done.is_set():
+				ov, _ = _winapi.ReadFile(src, 65536, overlapped=True)
+				if ov.GetOverlappedResult(True)[1] or done.is_set():
+					break
+				ov, _ = _winapi.WriteFile(dst, ov.getbuffer(), overlapped=True)
+				ov.GetOverlappedResult(True)
+		except OSError:
+			pass
+		stop()
+
 	try:
-		for pipe in (src, dst):
-			try:
-				_winapi.ConnectNamedPipe(pipe)
-			except OSError as e:
-				if e.winerror != 535:  # ERROR_PIPE_CONNECTED: the client was there first
-					raise
-		while True:
-			_winapi.WriteFile(dst, _winapi.ReadFile(src, 65536)[0])
+		for ov in [_winapi.ConnectNamedPipe(pipe, overlapped=True) for pipe in (a, b)]:
+			ov.GetOverlappedResult(True)
 	except OSError:
-		pass
-	finally:
-		_winapi.CloseHandle(src)
-		_winapi.CloseHandle(dst)
+		return stop()
+	back = threading.Thread(target=pump, args=(b, a))
+	back.start()
+	pump(a, b)
+	back.join()
 
 
 def link(cwd, k):
@@ -146,22 +163,24 @@ def link(cwd, k):
 				os.close(held.pop())
 
 		return (to_m, to_u), (to_u, to_m), release, release, []
-	# a named pipe only connects a program to us: a FIFO is two of them, and a thread copying one into the other
-	u_out, m_in, m_out, u_in = (rf'\\.\pipe\localjudge-{os.getpid()}-{cwd.name}-{k}-{end}' for end in ('u_out', 'm_in', 'm_out', 'u_in'))
-	pipe = lambda name, access: _winapi.CreateNamedPipe(name, access, 0, 1, 65536, 65536, 0, _winapi.NULL)
-	threads = [threading.Thread(target=relay, args=(pipe(src, 1), pipe(dst, 2)))  # PIPE_ACCESS_INBOUND, PIPE_ACCESS_OUTBOUND
-		for src, dst in ((u_out, m_in), (m_out, u_in))]
+	# a named pipe only connects a program to us: a FIFO is two of them, and threads copying one into the other.
+	# Like a FIFO, they do not care which side writes: managers and stubs disagree on the order of their two arguments
+	names = [rf'\\.\pipe\localjudge-{os.getpid()}-{cwd.name}-{k}-{name}' for name in ('m0', 'u0', 'm1', 'u1')]
+	# PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED: reading and writing a pipe at once takes overlapped I/O
+	pipes = [_winapi.CreateNamedPipe(name, 0x40000003, 0, 1, 65536, 65536, 0, _winapi.NULL) for name in names]
+	threads = [threading.Thread(target=relay, args=pipes[i:i + 2]) for i in (0, 2)]
 	for t in threads:
 		t.start()
 
 	def gone(*ends):  # a pipe its program never opened is opened and closed here; this fails on the others
-		for name, mode in ends:
+		for name in ends:
 			try:
-				open(name, mode).close()
+				open(name, 'rb').close()
 			except OSError:
 				pass
 
-	return (m_in, m_out), (u_in, u_out), lambda: gone((u_in, 'rb'), (u_out, 'wb')), lambda: gone((m_in, 'rb'), (m_out, 'wb')), threads
+	m0, u0, m1, u1 = names
+	return (m0, m1), (u1, u0), lambda: gone(u0, u1), lambda: gone(m0, m1), threads
 
 
 def communicate(cmd, mgr, cwd, stdin, n, std_io, time_limit):
